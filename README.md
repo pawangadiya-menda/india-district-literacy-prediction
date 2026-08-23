@@ -1,123 +1,165 @@
-# 📚 Hackathon 2 — India District Literacy Rate Prediction
+# 📚 India District Literacy Prediction
 
-> **IIIT Hyderabad × TalentSprint AI/ML Programme**  
-> Multi-class classification across 1,324 Indian districts
+> **IIIT Hyderabad × TalentSprint AI/ML Programme — Hackathon Project**
 
----
+A multi-class machine learning project that predicts the overall literacy category of Indian districts using district-level education and enrollment data.
 
 ## 🔗 Open in Google Colab
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1eJ79SmkRGwS3rQtdNOJ7Q8lsc643i3oK#scrollTo=-hU2poUeKMtT)
 
----
+## 🎯 Problem Statement
 
-## 📌 Problem Statement
+Predict the literacy category of a district:
 
-Predict the overall literacy category — **High / Medium / Low** — for Indian districts using district-wise government school enrollment and basic education data.
+- **High**
+- **Medium**
+- **Low**
 
-- **Type:** Multi-Class Classification (3 classes)  
-- **Dataset:** 1,324 districts × 180 features post-merge  
-- **Target variable:** `overall_lit` (High / Medium / Low → encoded 0 / 1 / 2)  
-- **Source:** Government of India district-wise education records
+This is a **3-class classification problem** using district-wise government education data.
 
----
+- **Dataset:** 1,324 districts
+- **Features after data integration:** 180
+- **Target:** `overall_lit`
+- **Final classes:** High / Medium / Low encoded as 0 / 1 / 2
 
-## 📂 Dataset
+## 📂 Data Sources
 
 | File | Description |
 |---|---|
-| `Districtwise_Basicdata.csv` | District demographics, literacy rates, school counts |
-| `Districtwise_Enrollment_details_indicator.csv` | Enrollment by school type, geography, education level |
+| `Districtwise_Basicdata.csv` | District demographics, literacy and school information |
+| `Districtwise_Enrollment_details_indicator.csv` | Enrollment information by school type, geography and education level |
 
----
+## 🧠 ML Pipeline
 
-## 🧠 7-Stage ML Pipeline
-
-### Stage 1 — Load & Explore
-- Loaded both CSVs; inspected shape, column types, null values
-- Enrollment file had a **4-level multi-row header** (school type × geography × level × code)
-
-### Stage 2 — Data Integration
-Built a `unique_id` index: `Year_StateCode_DistrictCode`
+```text
+Two Raw Government Datasets
+          ↓
+Data Exploration
+          ↓
+Multi-Level Header Processing
+          ↓
+Create District Join Key
+          ↓
+Merge Datasets
+          ↓
+Cleaning & Feature Selection
+          ↓
+Correlation Filtering
+          ↓
+Train / Validation Processing
+          ↓
+Feature Scaling
+          ↓
+Model Comparison
 ```
-2012-13_28_2822  →  Anantapur, Andhra Pradesh
+
+### 1. Load & Explore
+
+Both datasets were inspected for shape, data types and missing values. The enrollment dataset required additional processing because it contained a multi-level header structure.
+
+### 2. Data Integration
+
+A unique identifier was constructed using:
+
+```text
+Year + State Code + District Code
 ```
-Merged using `basic_data.join(enrollment_data, how='inner')`
-**Result: 1,324 rows × 180 columns**
 
-### Stage 3 — Data Cleaning
-- Dropped duplicate header row at index 0
-- Converted numeric-string columns to float
-- Mode imputation for remaining categoricals
-- `dropna()` for rows with unresolvable nulls
+Example:
 
-### Stage 4 — Drop Unnecessary Columns
-Removed name/ID columns that don't contribute ML signal:
-- `statename`, `distname`, `Year_x`, `Year_y`, duplicate `State Code` / `District Code` columns
+```text
+2012-13_28_2822 → Anantapur, Andhra Pradesh
+```
 
-### Stage 5 — Correlation Filtering
+The datasets were then joined, producing **1,324 rows × 180 columns**.
+
+### 3. Data Cleaning
+
+The pipeline included:
+
+- Removing the duplicate header row
+- Converting numeric strings into numeric values
+- Handling remaining categorical values
+- Removing rows with unresolved missing values
+
+### 4. Feature Selection
+
+Name and identifier fields that were not intended as model inputs were removed.
+
+### 5. Correlation Filtering
+
+Highly correlated features were reduced using a threshold of `0.9`.
+
+```text
+169 candidate features
+        ↓
+Correlation filtering
+        ↓
+74 features
+```
+
+### 6. Scaling
+
+`StandardScaler` was applied to model features using a leakage-safe pattern:
+
 ```python
-def remove_Highly_Correlated(df, threshold=0.9):
-    # Removes one column from each highly correlated pair
-    ...
-```
-**169 features → 74 features** after removing redundant enrollment metrics
-
-### Stage 6 — Normalization
-Used `StandardScaler` (chosen over MinMaxScaler due to heavy outliers in population/enrollment columns)
-```python
-from sklearn.preprocessing import StandardScaler
-scaler = StandardScaler()
-X_scaled = scaler.fit_transform(X_train)   # fit on train only
-X_val_scaled = scaler.transform(X_val)     # transform only on val/test
-```
-Final shape: **(1,268 rows × 74 features)** · mean ≈ 0 · std ≈ 1
-
-### Stage 7 — Model Training & Comparison
-Trained three classifiers and compared:
-
-```python
-from sklearn.svm import SVC
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.ensemble import RandomForestClassifier
+X_train_scaled = scaler.fit_transform(X_train)
+X_val_scaled = scaler.transform(X_val)
 ```
 
----
+### 7. Model Comparison
+
+The project trained and compared:
+
+- Support Vector Machine (SVM)
+- Decision Tree
+- Random Forest
 
 ## 📊 Results
 
 | Model | Accuracy |
-|---|---|
+|---|---:|
 | SVM | >90% |
 | Decision Tree | >90% |
-| **🏆 Random Forest** | **>90%** |
+| **Random Forest** | **>90%** |
 
-Target accuracy of **90%+** achieved across all models, validating the pipeline.
+The project achieved the hackathon target of **90%+ accuracy** across the evaluated models.
 
----
+## 🛠️ Tech Stack
 
-## 🛠 Tech Stack
+- Python
+- Pandas
+- NumPy
+- Scikit-learn
+- StandardScaler
+- Google Colab
 
-`Python` · `Pandas` · `NumPy` · `Scikit-learn` · `StandardScaler` · `Google Colab`
+## 🔍 Product / Decision-Making Lens
 
----
+The project demonstrates several decisions that also matter in real ML products:
+
+- **Data integration is part of the model:** combining inconsistent datasets correctly is a prerequisite to useful modelling.
+- **Feature reduction improves more than speed:** reducing redundant signals can make models simpler and easier to maintain.
+- **High accuracy requires interpretation:** a strong score should still be examined for leakage, class imbalance and whether the available features genuinely explain the target.
+- **The pipeline matters:** reproducible preprocessing is as important as the final classifier.
 
 ## 💡 Key Learnings
 
-1. **Multi-row headers are real-world noise** — government datasets rarely come clean; forward-fill + concat is the fix
-2. **Unique ID construction** — combining Year + State Code + District Code creates a reliable join key
-3. **Correlation filtering before scaling** — removes redundant signal and speeds up training
-4. **StandardScaler vs MinMaxScaler** — StandardScaler is robust to outliers; MinMaxScaler is sensitive to them
-5. **Target encoding** — `overall_lit` encoded to 0/1/2 (int64); `LabelEncoder` does this cleanly
-6. **90%+ accuracy on district data** — high because enrollment patterns strongly predict literacy class
+- Real-world public datasets often require substantial structural cleaning before modelling.
+- A stable join key is critical when integrating multiple data sources.
+- Correlation filtering can remove redundant features.
+- Scaling must be fitted on training data and then applied consistently to validation/test data.
+- Comparing multiple models provides a stronger basis for model selection than relying on a single algorithm.
 
----
+## 🔗 Related Projects
 
-## 🔗 Related
+- [🚢 Titanic Survival Classification](https://github.com/pawangadiya-menda/titanic-survival-classification)
+- [🧭 RAG, Machine Learning & AI Agents](https://github.com/pawangadiya-menda/rag-agents-learning)
 
-- [Hackathon 1 — Titanic Survival Classification](../01-titanic-survival-classification/)
-- [ML Foundations](../../ml-foundations/)
+## 👤 Author
 
----
+**Pawan Kumar Gadiya**  
+Senior Product Manager | AI/ML Learner
 
-*← [Back to Hackathons Overview](../README.md)*
+[GitHub](https://github.com/pawangadiya-menda) · [LinkedIn](https://www.linkedin.com/in/pawangadiya/)
